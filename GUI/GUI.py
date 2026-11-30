@@ -22,10 +22,10 @@ from tkinter import ttk
 # ---------------------------------------------------------------------------
 
 # IP Address and Port
-HOST = "127.0.0.1"  # TODO "192.168.1.1"
-PORT = 65432        # TODO 288
-# HOST = "192.168.1.1"
-# PORT = 288
+# HOST = "127.0.0.1"  # TODO "192.168.1.1"
+# PORT = 65432        # TODO 288
+HOST = "192.168.1.1"
+PORT = 288
 
 # Width and height of testing area in cm & bot and racks
 ARENA_W_CM = 462.0
@@ -691,6 +691,10 @@ def build_and_run_gui():
         redraw_map()
         log("Cleared scanned objects & hazard markers from map.")
 
+    def keystrokes(event):
+        letter = event.char
+        send_command(event.char)
+
     # ---------------------------------------------------------------------------
     # TOP LEVEL LAYOUT
     # ---------------------------------------------------------------------------
@@ -741,7 +745,7 @@ def build_and_run_gui():
 
 
     # --- This just labels where the target rack is ---
-    mission_form = ttk.LabelFrame(control_frame, text="update map", padding=8)
+    mission_form = ttk.LabelFrame(control_frame, text="Update map", padding=8)
     mission_form.pack(fill="x", pady=5)
 
     # Location drop down options
@@ -841,6 +845,9 @@ def build_and_run_gui():
         btn_a, btn_d, btn_z, btn_c, btn_x,
         btn_m, btn_i, btn_p, btn_f, btn_r,
     ])
+
+    # Bind keys so that keyboard can call commands
+    root.bind('<Key>', keystrokes)
 
 
     # ---------------------------------------------------------------------------

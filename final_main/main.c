@@ -63,6 +63,7 @@ void update_pose_from_move(float signed_cm);
 void send_hud(const char *status_msg);
 void manual_drive(oi_t *sensor, double cm);
 void manual_turn(oi_t *sensor, float delta_cw_deg);
+void celebration_song();
 
 float sensor_data_array2_cleaned[91];
 float sensor_data_array2[91];
@@ -106,7 +107,7 @@ int main(void) {
         imu_enabled = 1;
         imu_zero_deg = normalize_deg(h0);
     } else {
-        imu_enabled = 0;
+      imu_enabled = 0;
     }
 
     servo_move(90.0f);
@@ -197,6 +198,8 @@ int main(void) {
                     sprintf(msg, "DROPOFF,%d\n", items_delivered);
                     cyBot_send_string(msg);
                     if (items_delivered >= 2) {
+                        //Sing song!!
+                        celebration_song();
                         cyBot_send_string("COMPLETE\n");
                     }
                     socketFix();
@@ -215,6 +218,10 @@ int main(void) {
                     socketFix();
                 } else if (got_Byte == 'h') {
                     cyBot_send_string("Keys: q/w/e drive, s back, a/d/z/c/x turn, m scan, i status, p pickup, f dropoff, r reset, t auto\n");
+                    socketFix();
+                } else {
+                    // Wrong key pressed
+                    cyBot_send_string("Please use a valid keystroke");
                     socketFix();
                 }
             }else{
@@ -358,6 +365,15 @@ void print_plan(void) {
     }
 }
 
+
+void celebration_song() {
+
+    unsigned char note[14] = {60, 60, 67, 67, 69, 69, 67, 65, 65, 64, 64, 62, 62, 60};
+    unsigned char duration[14] = {32, 32, 32, 32, 32, 32, 64, 32, 32, 32, 32, 32, 32, 64};
+
+    oi_loadSong(1, 14, &note, &duration);
+    oi_play_song(1);
+}
 
 
 
