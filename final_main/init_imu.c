@@ -75,7 +75,7 @@ void set_imu_mode(uint8_t op_mode)
  {
    uint8_t gyro_cal = 0, acc_cal = 0, mag_cal = 0, sys_cal = 0;
 
-   error = bno055_get_gyro_calib_stat(&gyro_cal);
+   error = bno055_get_gyro_calib_stat(&gyro_cal); //Stays the same for setup calibration
    error += bno055_get_mag_calib_stat(&mag_cal);
    error += bno055_get_accel_calib_stat(&acc_cal);
    error += bno055_get_sys_calib_stat(&sys_cal);

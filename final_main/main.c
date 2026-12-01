@@ -56,7 +56,9 @@ void find_direction_to_move(int other_angles[MAX_OBJECTS], int bump_state, oi_t 
 void print_plan(void);
 void socketFix(void);
 
+
 // IMU + pose helpers & GUI telemetry helpers
+void wait_for_calibration(void);
 float get_heading_deg(void);
 const char *heading_to_compass(float deg);
 void update_pose_from_move(float signed_cm);
@@ -98,8 +100,11 @@ int main(void) {
     // Motor calibration & BNO055 IMUPLUS init
     oi_setMotorCalibration((double)DEFAULT_MOTOR_CAL_L, (double)DEFAULT_MOTOR_CAL_R);
     init_imu();
-    set_imu_mode(BNO055_OPERATION_MODE_IMUPLUS);
+    set_imu_mode(BNO055_OPERATION_MODE_NDOF); //Changed to be the NDOF for fusion mode ** could change to COMPASS BNO055_OPERATION_MODE_COMPASS
+    wait_for_calibration();
     timer_waitMillis(100);
+
+
 
     float h0 = 0.0f;
     if (bno055_convert_float_euler_h_deg(&h0) == 0) {
@@ -241,6 +246,34 @@ int main(void) {
         }
     }
 }
+
+
+void wait_for_calibration(void){
+    Calibration cal;
+
+
+    while (1) {
+        cal = calibrate_imu();
+        lcd_printf("G:%d M:%d A:%d S:%d\nErr:%d",
+                   cal.gyro, cal.magn, cal.accl, cal.syst, get_error());
+
+        // Gyro + Mag = 3 gives reliable compass heading on flat ground
+        if (cal.gyro == 3 && cal.magn == 3) {
+            break;
+        }
+
+        // Safety override: press SW1 if indoor metal keeps Mag at 2
+        if (cal.gyro == 3 && button_getButton() == 1) {
+            break;
+        }
+
+        timer_waitMillis(100);
+    }
+
+    lcd_printf("IMU Ready!\nStarting turn...");
+
+}
+
 
 // IMU + Pose + Manual Drive/Turn helpers for GUI telemetry
 float get_heading_deg(void) {
@@ -425,7 +458,7 @@ void scan_field() {
 }
 
 
-void cyBot_send_string(const char *str) { //same as lab 2, loops through the string to send it
+void cyBot_send_string(const char *str) { //loops through the string to send it
     while (*str != '\0') {
         uart_sendChar(*str);
         str++;
