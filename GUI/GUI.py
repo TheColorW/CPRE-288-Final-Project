@@ -338,7 +338,7 @@ def build_and_run_gui():
         field_canvas.create_rectangle(x0, y0, x1, y1, fill="white", outline="black", width=3)
 
 
-        # 2. Four known storage racks
+        # Four known storage racks
         for _rid, (cx, cy, label) in RACK_GEOMETRY.items():
             rx1, ry1 = cm_to_px(cx - RACK_W_CM / 2.0, cy + RACK_H_CM / 2.0)
             rx2, ry2 = cm_to_px(cx + RACK_W_CM / 2.0, cy - RACK_H_CM / 2.0)
@@ -560,7 +560,7 @@ def build_and_run_gui():
             update_telemetry_labels()
             redraw_map()
     #this is set like this so that it doesn't get everything byte by byte but reads all of it
-    def socket_reader_loop(sock, stop_event): #could this change if we use the old cybot object?
+    def socket_reader_loop(sock, stop_event):
         buf = ""
         try:
             while not stop_event.is_set():

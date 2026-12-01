@@ -72,7 +72,6 @@ float ir_data_array[91];
 float ir_data_array_clean[91];
 
 volatile char uart_data;
-// Note: 'flag' is already defined as 'volatile int flag' in movement.c (declared in movement.h)
 
 // IMU zero reference + robot pose / mission counters for GUI
 float imu_zero_deg = 0.0f;
@@ -96,7 +95,7 @@ int main(void) {
     oi_t *sensor_data = oi_alloc();
     oi_init(sensor_data);
 
-    // Motor calibration & BNO055 IMUPLUS init (from final_main/main.c)
+    // Motor calibration & BNO055 IMUPLUS init
     oi_setMotorCalibration((double)DEFAULT_MOTOR_CAL_L, (double)DEFAULT_MOTOR_CAL_R);
     init_imu();
     set_imu_mode(BNO055_OPERATION_MODE_IMUPLUS);
