@@ -411,7 +411,6 @@ def build_and_run_gui():
         bx, by = cm_to_px(state["x"], state["y"])
         for obj in state["latest_scan"]:
             opx, opy = cm_to_px(obj["x"], obj["y"])
-            field_canvas.create_line(bx, by, opx, opy, fill="#ffe082", width=1, dash=(2, 2))
             field_canvas.create_oval(opx - 7, opy - 7, opx + 7, opy + 7, outline="#d84315", width=2)
             field_canvas.create_text(
                 opx, opy - 12, text=f"{obj['dist']:.0f}cm",
