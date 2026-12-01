@@ -40,10 +40,10 @@
 
 // Destination mat detection (ENABLED - checked BEFORE white wall since values are higher!)
 #define ENABLE_DEST_DETECT      1
-#define CLIFF_DEST_L_THRESH     3150
-#define CLIFF_DEST_FL_THRESH    2650
-#define CLIFF_DEST_FR_THRESH    2880
-#define CLIFF_DEST_R_THRESH     2810
+#define CLIFF_DEST_L_THRESH     800
+#define CLIFF_DEST_FL_THRESH    800
+#define CLIFF_DEST_FR_THRESH    800
+#define CLIFF_DEST_R_THRESH     800
 
 // Default calibration constants (also live-tunable over UART with 'k' commands!)
 // Calibrated from lab runs:

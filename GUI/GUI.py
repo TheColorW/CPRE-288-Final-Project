@@ -28,8 +28,8 @@ HOST = "192.168.1.1"
 PORT = 288
 
 # Width and height of testing area in cm & bot and racks
-ARENA_W_CM = 462.0
-ARENA_H_CM = 262.0
+ARENA_W_CM = 427.0
+ARENA_H_CM = 244.0
 ROBOT_RADIUS_CM = 17.0
 RACK_W_CM = 31.0
 RACK_H_CM = 62.0
@@ -40,17 +40,17 @@ BOX_DIAM_CM = 13.0
 # ALL CM VALUES NEED TO BE FIXED BECAUSE I MEASURED EVERYTHING WRONG
 
 # How many px on the canvas represent 1 cm
-PX_PER_CM = 1.35
+PX_PER_CM = 1.50
 
 # Pixels left around the arena inside the canvas so outlines & N/S rack badges aren't cut off
 CANVAS_MARGIN = 36
 
 # Exact rack centers (cm): (x_center, y_center, short_label)
 RACK_GEOMETRY = {
-    0: (182.0,  31.0, "BL (0)"),
-    1: (182.0, 231.0, "TL (1)"),
-    2: (343.0,  31.0, "BR (2)"),
-    3: (343.0, 231.0, "TR (3)"),
+    0: (168.0,  31.0, "BL (0)"),
+    1: (168.0, 213.0, "TL (1)"),
+    2: (318.0,  31.0, "BR (2)"),
+    3: (318.0, 213.0, "TR (3)"),
 }
 
 # Rack numbers
