@@ -17,6 +17,7 @@
 #include "lcd.h"
 #include "uart.h"
 #include "BNO055.h"
+#include "init_imu.h"
 #include "movement.h"
 
 volatile int flag = MOVE_FLAG_NONE;
@@ -176,57 +177,105 @@ double move_backward(oi_t *sensor, double centimeters, int speed)// ============
 
 void turn_clockwise(oi_t *sensor, int degrees)
 {
+    oi_update(sensor);
+
     oi_setWheels(-75, 75);
 
-    double sum = 0;
-
-    double start_heading = (double)get_imu_heading();
-
-    double current_angle = start_heading;
-
-    double imu_angle = 0;
-
-    double change = 0;
+    double prev_heading = (double)get_imu_heading();
+    double current_heading = prev_heading;
+    double imu_cw_deg = 0.0;
+    double target_deg = (double)degrees - 2.0; // Accounts for overshoot
+    double enc_cw_deg = 0.0;
 
 
-    while (fabs(change) < (degrees)) // -2 accounts for overshoot
+    while (fabs(change) < target_deg) 
     {
         oi_update(sensor);
-        sum += sensor->angle;
-        current_angle = (double)get_imu_heading();
-        imu_angle = (start_heading - current_angle);
-        lcd_printf("%5.1f deg\n %5.1f sum", imu_angle, sum);
-        if(fabs(sum-imu_angle)>4){
-            change = sum;
-        }else{
-            change = (sum + imu_angle)/2;
-        }
+        enc_cw_deg += sensor->angle;
+        current_heading = (double)get_imu_heading();
+
+        double step = curr_heading - prev_heading;
+        if (step < -180.0f) step += 360.0f;
+        if (step >  180.0f) step -= 360.0f;
+
+        imu_cw_deg += step;
+        prev_heading = curr_heading;
+        turned_deg = imu_cw_deg;
 
     }
 
     oi_setWheels(0, 0); // Stop when complete
+    timer_waitMillis(80);
+    lcd_printf("Turn CW: %5.1f deg\nEnc: %5.1f", imu_cw_deg, enc_cw_deg);
+
 }
+
+// void turn_anticlockwise(oi_t *sensor, int degrees)
+// {
+//     turn_by_degrees(sensor, -(float)abs(degrees), 0, 0);
+// }
 
 void turn_anticlockwise(oi_t *sensor, int degrees)
 {
-    turn_by_degrees(sensor, -(float)abs(degrees), 0, 0);
+    if (degrees <= 0)
+    {
+        return;
+    }
+
+    double prev_heading = (double)get_imu_heading();
+    double current_heading = prev_heading;
+    double imu_ccw_deg = 0.0;
+    double target_deg = (double)degrees - 2.0; // Accounts for motor coasting overshoot
+
+    oi_setWheels(75, -75); // Right wheel forward, left wheel backward = CCW
+
+    while (imu_ccw_deg < target_deg)
+    {
+        current_heading = (double)get_imu_heading();
+
+        double step = current_heading - prev_heading;
+        if (step < -180.0) step += 360.0;
+        if (step >  180.0) step -= 360.0;
+
+        imu_ccw_deg -= step; // Heading decreases when turning counter-clockwise
+        prev_heading = current_heading;
+    }
+
+    oi_setWheels(0, 0);
+    timer_waitMillis(80);
+    lcd_printf("CCW: %5.1f deg", imu_ccw_deg);
 }
 
 void turn_to_angle(oi_t *sensor, int degrees)
 {
     if (degrees < 90)
     {
-        turn_by_degrees(sensor, (float)(90 - degrees), 0, 0);
+        turn_clockwise(sensor, 90 - degrees);
     }
     else if (degrees > 90)
     {
-        turn_by_degrees(sensor, -(float)(degrees - 90), 0, 0);
+        turn_anticlockwise(sensor, degrees - 90);
+    }
+}
+
+void turn_to_compass_heading(oi_t *sensor, float target_deg)
+{
+    float current_deg = get_imu_heading();
+    float err = angle_diff_deg(target_deg, current_deg); // Shortest path in [-180, +180]
+
+    if (err > 1.0f)
+    {
+        turn_clockwise(sensor, (int)(err + 0.5f));
+    }
+    else if (err < -1.0f)
+    {
+        turn_anticlockwise(sensor, (int)(-err + 0.5f));
     }
 }
 
 
 
-
+//Above has all been redone but hasn't been fully checked
 //======================================================================================================================================================
 
 void go_around(oi_t *sensor_data, int direction) // Do we need this anymore?????
