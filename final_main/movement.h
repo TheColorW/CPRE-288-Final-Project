@@ -51,7 +51,7 @@
 //   motor L=1.00, R=0.99 => dead straight
 //   raw encoder angle scale ~1.00 with ~3.2 deg stopping coast lead
 //   IMUPLUS (0x08) verified accurate within +/-1 deg -> 60% sanity blend
-#define DEFAULT_MM_PER_CM_CAL     9.00f
+#define DEFAULT_MM_PER_CM_CAL     9.00f                                                         // Not needed
 #define DEFAULT_ANGLE_SCALE_CW    1.00f
 #define DEFAULT_ANGLE_SCALE_CCW   1.00f
 #define TURN_COAST_LEAD_DEG       3.2f

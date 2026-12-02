@@ -40,4 +40,6 @@ void init_imu(void);
 
 Calibration calibrate_imu(void);
 
+float get_imu_heading(void);
+
 #endif /* UART_H_ */

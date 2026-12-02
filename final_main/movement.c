@@ -126,22 +126,20 @@ static int check_hazards(oi_t *sensor)
     return MOVE_FLAG_NONE;
 }
 
-// =========================================================================
-// Basic Movement Helpers (Encoder-Primary)
-// =========================================================================
+//====================================================================================================Below is done
 
-double move_forward(oi_t *sensor, double centimeters, int speed)
+double move_forward(oi_t *sensor, double centimeters, int speed) // ======================DONE =================
 {
-    double sum_mm = 0.0;
-    double target_mm = centimeters * (double)cal_mm_per_cm;
+    double sum = 0.0;
+    double adj_centimeters = (centimeters * 10.0 - 1.5 * centimeters);
 
     oi_update(sensor);
     oi_setWheels(speed, speed);
 
-    while (sum_mm < target_mm)
+    while (sum < adj_centimeters)
     {
         oi_update(sensor);
-        sum_mm += sensor->distance;
+        sum += sensor->distance;
         if (sensor->bumpLeft || sensor->bumpRight)
         {
             break;
@@ -149,31 +147,64 @@ double move_forward(oi_t *sensor, double centimeters, int speed)
     }
 
     oi_setWheels(0, 0);
-    return sum_mm / (double)cal_mm_per_cm;
+    return sum / (centimeters * 10.0 - 1.5 * centimeters);
 }
 
-double move_backward(oi_t *sensor, double centimeters, int speed)
+double move_backward(oi_t *sensor, double centimeters, int speed)// ===========================DONE EXCEPT CHECK -ABS()
 {
     int back_speed = -abs(speed);
-    double sum_mm = 0.0;
-    double target_mm = centimeters * (double)cal_mm_per_cm;
+    double sum= 0.0;
+    double adj_centimeters = ((centimeters * 10) - 10.0);
 
     oi_update(sensor);
     oi_setWheels(back_speed, back_speed);
 
-    while (fabs(sum_mm) < target_mm)
+    while (fabs(sum) < adj_centimeters)
     {
         oi_update(sensor);
-        sum_mm += fabs(sensor->distance);
+        sum += fabs(sensor->distance);
     }
 
     oi_setWheels(0, 0);
-    return sum_mm / (double)cal_mm_per_cm;
+    return sum / ((centimeters * 10) - 10.0);
 }
+
+//void turn_clockwise(oi_t *sensor, int degrees)
+//{
+//    turn_by_degrees(sensor, (float)abs(degrees), 0, 0);
+//}
 
 void turn_clockwise(oi_t *sensor, int degrees)
 {
-    turn_by_degrees(sensor, (float)abs(degrees), 0, 0);
+    oi_setWheels(-75, 75);
+
+    double sum = 0;
+
+    double start_heading = (double)get_imu_heading();
+
+    double current_angle = start_heading;
+
+    double imu_angle = 0;
+
+    double change = 0;
+
+
+    while (fabs(change) < (degrees)) // -2 accounts for overshoot
+    {
+        oi_update(sensor);
+        sum += sensor->angle;
+        current_angle = (double)get_imu_heading();
+        imu_angle = (start_heading - current_angle);
+        lcd_printf("%5.1f deg\n %5.1f sum", imu_angle, sum);
+        if(fabs(sum-imu_angle)>4){
+            change = sum;
+        }else{
+            change = (sum + imu_angle)/2;
+        }
+
+    }
+
+    oi_setWheels(0, 0); // Stop when complete
 }
 
 void turn_anticlockwise(oi_t *sensor, int degrees)
@@ -193,7 +224,12 @@ void turn_to_angle(oi_t *sensor, int degrees)
     }
 }
 
-void go_around(oi_t *sensor_data, int direction)
+
+
+
+//======================================================================================================================================================
+
+void go_around(oi_t *sensor_data, int direction) // Do we need this anymore?????
 {
     timer_waitMillis(200);
     move_backward(sensor_data, 15, 140);

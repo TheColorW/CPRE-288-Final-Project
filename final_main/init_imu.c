@@ -89,6 +89,17 @@ void set_imu_mode(uint8_t op_mode)
    return output;
  }
 
+
+ float get_imu_heading(void){
+     int16_t raw_heading = 0;
+     error = bno055_read_euler_h(&raw_heading);
+
+     float deg = (float)raw_heading / 16.0f;
+     while (deg < 0.0f)   deg += 360.0f;
+     while (deg >= 360)   deg -=360.f;
+     return deg;
+ }
+
  int8_t get_error()
  {
    return error;
