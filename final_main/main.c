@@ -831,6 +831,8 @@
 #include "lcd.h"
 #include "open_interface.h"
 #include "bno055.h"
+#include "i2c.h"
+#include "init_imu.h"
 
 /* Cardinal & intercardinal target headings (degrees clockwise from North) */
 #define DIR_NORTH       0.0f
@@ -858,6 +860,33 @@ static const char* heading_to_cardinal(float heading_deg) {
     return labels[index];
 }
 
+void wait_for_calibration(void){
+ Calibration cal;
+
+
+ while (1) {
+     cal = calibrate_imu();
+     lcd_printf("G:%d M:%d A:%d S:%d\nErr:%d",
+                cal.gyro, cal.magn, cal.accl, cal.syst, get_error());
+
+     // Gyro + Mag = 3 gives reliable compass heading on flat ground
+     if (cal.gyro == 3 && cal.magn == 3) {
+         break;
+     }
+
+     // Safety override: press SW1 if indoor metal keeps Mag at 2
+     if (cal.gyro == 3 && button_getButton() == 1) {
+         break;
+     }
+
+     timer_waitMillis(100);
+ }
+
+ lcd_printf("IMU Ready!\nStarting turn...");
+
+}
+
+
 int main(void) {
     timer_init();
     lcd_init();
@@ -866,20 +895,17 @@ int main(void) {
     oi_init(sensor_data);
 
     lcd_printf("Init BNO055 NDOF...");
-    if (!bno055_init()) {
-        lcd_printf("BNO055 Init Failed!\nCheck PA6/PA7 wiring");
-        oi_free(sensor_data);
-        while (1) {}
-    }
+    init_imu();
 
     /* 1. Hold still 2s (gyro bias) + spin 360 deg (magnetometer North lock) */
-    lcd_printf("Calibrating NDOF...\nKeep clear of bot");
-    bool cal_ok = bno055_calibrate_cybot(15000);
-    if (cal_ok) {
-        lcd_printf("Calibrated!\nNorth locked.");
-    } else {
-        lcd_printf("Cal partial/timeout\nCheck mag status");
-    }
+//    lcd_printf("Calibrating NDOF...\nKeep clear of bot");
+//    bool cal_ok = wait_for_calibration(void);
+//    if (cal_ok) {
+//        lcd_printf("Calibrated!\nNorth locked.");
+//    } else {
+//        lcd_printf("Cal partial/timeout\nCheck mag status");
+//    }
+    Calibration cal = calibrate_imu();
     timer_waitMillis(1000);
 
     /* Optional: Rotate CyBot to face a specific cardinal direction */
@@ -887,16 +913,15 @@ int main(void) {
 
     /* 2. Continuously read fused NDOF heading and display cardinal direction */
     float heading = 0.0f;
-    bno055_calib_t calib = {0, 0, 0, 0};
+    //bno055_calib_t calib = {0, 0, 0, 0};
+
 
     while (1) {
-        if (bno055_get_heading(&heading) && bno055_get_calib_status(&calib)) {
-            const char *dir = heading_to_cardinal(heading);
-            lcd_printf("Dir: %-2s (%5.1f deg)\nCal S:%u G:%u A:%u M:%u",
-                       dir, heading, calib.sys, calib.gyro, calib.accel, calib.mag);
-        } else {
-            lcd_printf("I2C Read Error");
-        }
+        bno055_convert_float_euler_h_deg(&heading);
+        cal = calibrate_imu();
+
+        lcd_printf("Dir: %-2s (%5.1f deg)\nCal S:%u G:%u A:%u M:%u",
+                               heading_to_cardinal(heading), heading, cal.syst, cal.gyro, cal.accl, cal.magn);
 
         timer_waitMillis(100);  /* 10 Hz LCD refresh */
     }
