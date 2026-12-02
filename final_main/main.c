@@ -824,31 +824,15 @@
 //     cyBot_send_string(endStr);
 // }
 
-
 #include <stdint.h>
 #include <stdbool.h>
 #include "Timer.h"
 #include "lcd.h"
+#include "button.h"
 #include "open_interface.h"
 #include "bno055.h"
-#include "i2c.h"
 #include "init_imu.h"
 
-/* Cardinal & intercardinal target headings (degrees clockwise from North) */
-#define DIR_NORTH       0.0f
-#define DIR_NORTHEAST   45.0f
-#define DIR_EAST        90.0f
-#define DIR_SOUTHEAST   135.0f
-#define DIR_SOUTH       180.0f
-#define DIR_SOUTHWEST   225.0f
-#define DIR_WEST        270.0f
-#define DIR_NORTHWEST   315.0f
-
-/**
- * Maps a [0.0, 360.0) heading into an 8-point compass label.
- * Each sector spans 45 degrees centered on its cardinal/intercardinal angle
- * (e.g., North covers [337.5, 360.0) and [0.0, 22.5)).
- */
 static const char* heading_to_cardinal(float heading_deg) {
     static const char *labels[8] = {
         "N", "NE", "E", "SE", "S", "SW", "W", "NW"
@@ -860,36 +844,44 @@ static const char* heading_to_cardinal(float heading_deg) {
     return labels[index];
 }
 
-void wait_for_calibration(void){
- Calibration cal;
+void wait_for_calibration(void) {
+    Calibration cal;
+    uint32_t elapsed_ms = 0;
 
+    /* 1. Hold stationary 2s so gyro calibrates */
+    oi_setWheels(0, 0);
+    lcd_printf("Hold still...\nCalibrating Gyro");
+    timer_waitMillis(2000);
 
- while (1) {
-     cal = calibrate_imu();
-     lcd_printf("G:%d M:%d A:%d S:%d\nErr:%d",
-                cal.gyro, cal.magn, cal.accl, cal.syst, get_error());
+    /* 2. Spin slowly in place so magnetometer locks onto Magnetic North */
+    oi_setWheels(90, -90);
+    while (elapsed_ms < 15000) {
+        cal = calibrate_imu();
+        lcd_printf("G:%u M:%u A:%u S:%u\nErr:%d",
+                   cal.gyro, cal.magn, cal.accl, cal.syst, get_error());
 
-     // Gyro + Mag = 3 gives reliable compass heading on flat ground
-     if (cal.gyro == 3 && cal.magn == 3) {
-         break;
-     }
+        if (cal.gyro == 3 && cal.magn == 3) {
+            break;
+        }
 
-     // Safety override: press SW1 if indoor metal keeps Mag at 2
-     if (cal.gyro == 3 && button_getButton() == 1) {
-         break;
-     }
+        /* Manual override: press SW1 if indoor metal keeps Mag at 2 */
+        if (cal.gyro == 3 && button_getButton() == 1) {
+            break;
+        }
 
-     timer_waitMillis(100);
- }
+        timer_waitMillis(100);
+        elapsed_ms += 100;
+    }
 
- lcd_printf("IMU Ready!\nStarting turn...");
-
+    oi_setWheels(0, 0);
+    lcd_printf("IMU Ready!");
+    timer_waitMillis(500);
 }
-
 
 int main(void) {
     timer_init();
     lcd_init();
+    button_init();
 
     oi_t *sensor_data = oi_alloc();
     oi_init(sensor_data);
@@ -897,32 +889,26 @@ int main(void) {
     lcd_printf("Init BNO055 NDOF...");
     init_imu();
 
-    /* 1. Hold still 2s (gyro bias) + spin 360 deg (magnetometer North lock) */
-//    lcd_printf("Calibrating NDOF...\nKeep clear of bot");
-//    bool cal_ok = wait_for_calibration(void);
-//    if (cal_ok) {
-//        lcd_printf("Calibrated!\nNorth locked.");
-//    } else {
-//        lcd_printf("Cal partial/timeout\nCheck mag status");
-//    }
-    Calibration cal = calibrate_imu();
-    timer_waitMillis(1000);
+    /* Verify I2C communication succeeded (Err must be 0) */
+    if (get_error() != 0) {
+        lcd_printf("IMU Init Error: %d\nCheck I2C wiring", get_error());
+        oi_free(sensor_data);
+        while (1) {}
+    }
 
-    /* Optional: Rotate CyBot to face a specific cardinal direction */
-    /* bno055_turn_to_heading(DIR_NORTH, 1.5f); */
+    wait_for_calibration();
 
-    /* 2. Continuously read fused NDOF heading and display cardinal direction */
     float heading = 0.0f;
-    //bno055_calib_t calib = {0, 0, 0, 0};
-
+    Calibration cal;
 
     while (1) {
-        bno055_convert_float_euler_h_deg(&heading);
+        heading = get_imu_heading();
         cal = calibrate_imu();
 
-        lcd_printf("Dir: %-2s (%5.1f deg)\nCal S:%u G:%u A:%u M:%u",
-                               heading_to_cardinal(heading), heading, cal.syst, cal.gyro, cal.accl, cal.magn);
+        lcd_printf("Dir: %-2s (%5.1f deg)\nS:%u G:%u A:%u M:%u E:%d",
+                   heading_to_cardinal(heading), heading,
+                   cal.syst, cal.gyro, cal.accl, cal.magn, get_error());
 
-        timer_waitMillis(100);  /* 10 Hz LCD refresh */
+        timer_waitMillis(100);
     }
 }
