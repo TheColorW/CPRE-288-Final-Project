@@ -51,21 +51,21 @@
 //   motor L=1.00, R=0.99 => dead straight
 //   raw encoder angle scale ~1.00 with ~3.2 deg stopping coast lead
 //   IMUPLUS (0x08) verified accurate within +/-1 deg -> 60% sanity blend
-#define DEFAULT_MM_PER_CM_CAL     9.00f                                                         // Not needed
-#define DEFAULT_ANGLE_SCALE_CW    1.00f
-#define DEFAULT_ANGLE_SCALE_CCW   1.00f
-#define TURN_COAST_LEAD_DEG       3.2f
-#define DEFAULT_MOTOR_CAL_L       1.00f
-#define DEFAULT_MOTOR_CAL_R       0.99f
-#define DEFAULT_IMU_BLEND         0.60f  // 0.0 = pure encoders, 0.6 = 60% IMUPLUS blend
-#define IMU_MAX_AGREE_DIFF_DEG    15.0f  // Ignore IMU on a turn if it disagrees by >15 deg
+//#define DEFAULT_MM_PER_CM_CAL     9.00f                                                         // Not needed
+//#define DEFAULT_ANGLE_SCALE_CW    1.00f
+//#define DEFAULT_ANGLE_SCALE_CCW   1.00f
+//#define TURN_COAST_LEAD_DEG       3.2f
+//#define DEFAULT_MOTOR_CAL_L       1.00f
+//#define DEFAULT_MOTOR_CAL_R       0.99f
+//#define DEFAULT_IMU_BLEND         0.60f  // 0.0 = pure encoders, 0.6 = 60% IMUPLUS blend
+//#define IMU_MAX_AGREE_DIFF_DEG    15.0f  // Ignore IMU on a turn if it disagrees by >15 deg
 
 // Live calibration state (modifiable via UART without reflashing)
-extern float cal_mm_per_cm;
-extern float cal_angle_scale_cw;
-extern float cal_angle_scale_ccw;
-extern float cal_imu_blend;
-extern int   imu_enabled;
+//extern float cal_mm_per_cm;
+//extern float cal_angle_scale_cw;
+//extern float cal_angle_scale_ccw;
+//extern float cal_imu_blend;
+//extern int   imu_enabled;
 
 // Odometry callback called each oi_update() tick during tracked moves/turns
 typedef void (*odom_step_cb_t)(float delta_cm, float delta_cw_deg);

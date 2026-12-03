@@ -86,7 +86,7 @@ int items_delivered = 0;
 
 int isAuto = 0; //will be using to decide when in auto or not, starts off in manual
 
-int main(void) {
+    int main(void) {
 
  //configure all of the devices
  timer_init();
@@ -312,7 +312,7 @@ void send_hud(const char *status_msg) {
 
 void manual_drive(oi_t *sensor, double cm) {
  char msg[96];
- double moved = move_forward_until_stop(sensor, cm, DRIVE_SPEED);
+ double moved = move_forward_until_stop(sensor, cm, DRIVE_SPEED); //interesting, why not just use the other function?
  update_pose_from_move((float)moved);
 
  if (flag == MOVE_FLAG_NONE) {
