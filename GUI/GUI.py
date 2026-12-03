@@ -41,6 +41,16 @@ MARGIN = 36         # extra space around the arena so the badges don't get cut o
 
 START_X = 22.5
 START_Y = 22.5
+CENTER_X = ARENA_W_CM / 2
+CENTER_Y = ARENA_H_CM / 2
+
+# Known arena corners -- to help set up? =====================
+CORNERS = {
+    "SW Corner (BL)": (START_X, START_Y),
+    "NW Corner (TL)": (START_X, ARENA_H_CM - START_Y),
+    "SE Corner (BR)": (ARENA_W_CM - START_X, START_Y),
+    "NE Corner (TR)": (ARENA_W_CM - START_X, ARENA_H_CM - START_Y),
+}
 
 # Rack centers in cm: (x, y, label)
 RACK_GEOMETRY = {
@@ -79,8 +89,14 @@ busy_buttons = []
 
 
 def reset_state():
-    state["x"] = START_X
-    state["y"] = START_Y
+    state["localized"] = False
+    state["has_hud"] = False
+    state["raw_x"] = START_X
+    state["raw_y"] = START_Y
+    state["offset_x"] = CENTER_X - START_X
+    state["offset_y"] = CENTER_Y - START_Y
+    state["x"] = CENTER_X
+    state["y"] = CENTER_Y
     state["hdg"] = 0.0
     state["compass"] = "N"
     state["front"] = "--"
@@ -89,7 +105,7 @@ def reset_state():
     state["picked"] = 0
     state["delivered"] = 0
     state["dest"] = None        # (x, y) once found
-    state["trail"] = [(START_X, START_Y)]
+    state["trail"] = [(CENTER_X, CENTER_Y)]
     state["scan_objects"] = []  # all objects seen so far
     state["latest_scan"] = []   # objects from the most recent scan
     state["hazards"] = []       # {x, y, kind} where kind is "bump" or "hole"
@@ -123,7 +139,7 @@ def near_rack(x, y, margin=12.0):
 
 
 # ---------------------------------------------------------------------------
-# LOG / BUSY / TELEMETRY
+# to socket functions
 # ---------------------------------------------------------------------------
 def log(msg, tag=None):
     log_output.configure(state="normal")
@@ -153,7 +169,10 @@ def set_busy(value):
 
 def update_telemetry():
     hdg_var.set(f"{state['hdg']:.1f}° ({state['compass']})")
-    pos_var.set(f"({state['x']:.1f}, {state['y']:.1f}) cm")
+    if state["localized"]:
+        pos_var.set(f"({state['x']:.1f}, {state['y']:.1f}) cm")
+    else:
+        pos_var.set(f"? ({state['x']:.1f}, {state['y']:.1f})")
     front_var.set(f"{state['front']} cm")
     status_var.set(state["status"])
 
@@ -283,10 +302,10 @@ def redraw_map(): #change to update other corners?
 
 
 # ---------------------------------------------------------------------------
-# HANDLING DATA FROM THE CYBOT
+# Getting data from bot
 # ---------------------------------------------------------------------------
 def handle_line(line):
-    # Runs on the GUI thread (called from check_queue)
+    # Runs on the GUI thread check_queue
     line = line.strip()
     if line == "":
         return
@@ -312,8 +331,20 @@ def handle_line(line):
         if tag == "HUD" and len(parts) == 7:
             state["hdg"] = float(parts[1])
             state["compass"] = parts[2]
-            state["x"] = float(parts[3])
-            state["y"] = float(parts[4])
+            raw_x = float(parts[3])
+            raw_y = float(parts[4])
+            state["raw_x"] = raw_x
+            state["raw_y"] = raw_y
+
+            # On the very first HUD while unlocalized, anchor it to the arena center
+            if not state["has_hud"] and not state["localized"]:
+                state["offset_x"] = CENTER_X - raw_x
+                state["offset_y"] = CENTER_Y - raw_y
+                state["trail"] = [(CENTER_X, CENTER_Y)]
+            state["has_hud"] = True
+
+            state["x"] = raw_x + state["offset_x"]
+            state["y"] = raw_y + state["offset_y"]
             state["front"] = parts[5]
             state["status"] = parts[6]
 
@@ -341,22 +372,28 @@ def handle_line(line):
             bearing = state["hdg"] + (90 - angle)
             ox, oy = project_point(state["x"], state["y"], bearing, dist + 10)
             obj = {"x": ox, "y": oy, "w": width, "dist": dist, "kind": kind}
-            state["latest_scan"].append(obj)
+            state["latest_scan"].append(dict(obj))
 
-            # Persist if inside the arena, not a known rack, and not already mapped nearby
-            in_arena = 0 <= ox <= ARENA_W_CM and 0 <= oy <= ARENA_H_CM
+            # Deduplicate nearby hits; only filter out-of-arena and known racks once localized
             is_new = True
             for old in state["scan_objects"]:
                 if math.hypot(ox - old["x"], oy - old["y"]) < 16:
                     is_new = False
                     break
-            if in_arena and not near_rack(ox, oy) and is_new:
-                state["scan_objects"].append(obj)
+            if is_new:
+                if not state["localized"]:
+                    state["scan_objects"].append(obj)
+                else:
+                    in_arena = 0 <= ox <= ARENA_W_CM and 0 <= oy <= ARENA_H_CM
+                    if in_arena and not near_rack(ox, oy):
+                        state["scan_objects"].append(obj)
             redraw_map()
 
         elif tag == "DEST" and len(parts) == 3:
-            state["dest"] = (float(parts[1]), float(parts[2]))
-            log(f"FINAL DESTINATION FOUND at ({state['dest'][0]:.0f}, {state['dest'][1]:.0f}) cm!", "gold")
+            dx_pos = float(parts[1]) + state["offset_x"]
+            dy_pos = float(parts[2]) + state["offset_y"]
+            state["dest"] = (dx_pos, dy_pos)
+            log(f"FINAL DESTINATION FOUND at ({dx_pos:.0f}, {dy_pos:.0f}) cm!", "gold")
             update_telemetry()
             redraw_map()
 
@@ -397,8 +434,8 @@ def handle_line(line):
 
         elif tag == "RESET":
             reset_state()
-            state["status"] = "Reset"
-            log(f"Pose & map reset to SW corner ({START_X}, {START_Y}) facing North", "info")
+            state["status"] = "Reset (Unlocalized)"
+            log("Pose & map reset to center (unlocalized). Pick a corner", "info")
             update_telemetry()
             redraw_map()
 
@@ -495,6 +532,8 @@ def send_command(text):
 
 
 def on_key(event):
+    if isinstance(root.focus_get(), (tk.Entry, ttk.Entry)):
+        return
     if event.char != "" and event.char.lower() in MANUAL_KEYS:
         send_command(event.char.lower())
 
@@ -505,6 +544,63 @@ def clear_map_objects():
     state["hazards"] = []
     redraw_map()
     log("Cleared scanned objects & hazard markers from map.")
+
+
+def localize_at(target_x, target_y, label=None):
+    # Lock the robot's real arena position and shift everything mapped so far by (dx, dy)
+    dx = target_x - state["x"]
+    dy = target_y - state["y"]
+
+    state["offset_x"] = target_x - state["raw_x"]
+    state["offset_y"] = target_y - state["raw_y"]
+    state["x"] = target_x
+    state["y"] = target_y
+    state["localized"] = True
+
+    state["trail"] = [(tx + dx, ty + dy) for tx, ty in state["trail"]]
+    if state["dest"] is not None:
+        state["dest"] = (state["dest"][0] + dx, state["dest"][1] + dy)
+    for haz in state["hazards"]:
+        haz["x"] += dx
+        haz["y"] += dy
+    for obj in state["latest_scan"]:
+        obj["x"] += dx
+        obj["y"] += dy
+
+    # Shift persisted scan objects and now filter out known racks and out-of-arena hits
+    filtered = []
+    for obj in state["scan_objects"]:
+        nx = obj["x"] + dx
+        ny = obj["y"] + dy
+        if 0 <= nx <= ARENA_W_CM and 0 <= ny <= ARENA_H_CM and not near_rack(nx, ny):
+            obj["x"] = nx
+            obj["y"] = ny
+            filtered.append(obj)
+    state["scan_objects"] = filtered
+
+    where = f"{label} " if label else ""
+    log(f"Localized at {where}({target_x:.1f}, {target_y:.1f}) cm", "info")
+    root.focus_set()
+    update_telemetry()
+    redraw_map()
+
+
+def localize_corner():
+    name = loc_corner_var.get()
+    cx, cy = CORNERS[name]
+    localize_at(cx, cy, label=name)
+
+
+def localize_xy(_event=None):
+    try:
+        x_cm = float(loc_x_var.get())
+        y_cm = float(loc_y_var.get())
+    except ValueError:
+        log("Enter valid numbers for X and Y (in cm).", "alert")
+        return
+    x_cm = max(0.0, min(ARENA_W_CM, x_cm))
+    y_cm = max(0.0, min(ARENA_H_CM, y_cm))
+    localize_at(x_cm, y_cm)
 
 
 def on_close():
@@ -558,7 +654,7 @@ telem_frame = ttk.LabelFrame(output_frame, text="Live Telemetry", padding=6)
 telem_frame.pack(side="top", fill="x", pady=(0, 6))
 
 hdg_var = tk.StringVar(value="0.0° (N)")
-pos_var = tk.StringVar(value=f"({START_X:.1f}, {START_Y:.1f}) cm")
+pos_var = tk.StringVar(value=f"? ({CENTER_X:.1f}, {CENTER_Y:.1f})")
 front_var = tk.StringVar(value="-- cm")
 status_var = tk.StringVar(value="Disconnected")
 mission_var = tk.StringVar(value="Pickups: 0/2  |  Delivered: 0/2  |  Dest: Not found")
@@ -614,6 +710,29 @@ ttk.Combobox(mission_form, textvariable=m_side2, values=list(SIDES), state="read
 # Redraw the map whenever a dropdown changes
 for var in (m_rack1, m_side1, m_rack2, m_side2):
     var.trace_add("write", lambda *args: redraw_map())
+
+# Localize robot position (snap to a corner or type X, Y in cm)
+loc_box = ttk.LabelFrame(control_frame, text="Localize Position", padding=6)
+loc_box.pack(fill="x", pady=4)
+
+loc_corner_var = tk.StringVar(value="SW Corner (BL)")
+ttk.Combobox(loc_box, textvariable=loc_corner_var, values=list(CORNERS), state="readonly", width=16).grid(row=0, column=0, columnspan=4, sticky="ew")
+ttk.Button(loc_box, text="Set Corner", command=localize_corner).grid(row=0, column=4, padx=(4, 0), sticky="ew")
+
+loc_x_var = tk.StringVar(value="22.5")
+loc_y_var = tk.StringVar(value="22.5")
+ttk.Label(loc_box, text="X:").grid(row=1, column=0, sticky="w", pady=(4, 0))
+loc_x_entry = ttk.Entry(loc_box, textvariable=loc_x_var, width=6)
+loc_x_entry.grid(row=1, column=1, sticky="ew", padx=(2, 6), pady=(4, 0))
+ttk.Label(loc_box, text="Y:").grid(row=1, column=2, sticky="w", pady=(4, 0))
+loc_y_entry = ttk.Entry(loc_box, textvariable=loc_y_var, width=6)
+loc_y_entry.grid(row=1, column=3, sticky="ew", padx=(2, 0), pady=(4, 0))
+ttk.Button(loc_box, text="Set XY", command=localize_xy).grid(row=1, column=4, padx=(4, 0), pady=(4, 0), sticky="ew")
+
+loc_x_entry.bind("<Return>", localize_xy)
+loc_y_entry.bind("<Return>", localize_xy)
+loc_box.columnconfigure(1, weight=1)
+loc_box.columnconfigure(3, weight=1)
 
 ttk.Label(control_frame, text="Manual Controls", font=("TkDefaultFont", 12, "bold")).pack(pady=(0, 4))
 ttk.Label(control_frame, text="(Keyboard shortcuts active!)").pack(pady=(0, 6))
