@@ -11,7 +11,6 @@ Author: Joseph Rial & Jonas Jaritz
 # ---------------------------------------------------------------------------
 import math
 import queue
-import sys
 import threading
 import socket
 import tkinter as tk
@@ -37,19 +36,18 @@ DEST_SIZE_CM = 61.0
 HOLE_SIZE_CM = 61.0
 BOX_DIAM_CM = 13.0
 
-# ALL CM VALUES NEED TO BE FIXED BECAUSE I MEASURED EVERYTHING WRONG
 
 # How many px on the canvas represent 1 cm
 PX_PER_CM = 1.50
 
-# Pixels left around the arena inside the canvas so outlines & N/S rack badges aren't cut off
+# Pixels left around the arena inside the canvas
 CANVAS_MARGIN = 36
 
 # Exact rack centers (cm): (x_center, y_center, short_label)
 RACK_GEOMETRY = {
-    0: (168.0,  31.0, "BL (0)"),
+    0: (168.0, 31.0, "BL (0)"),
     1: (168.0, 213.0, "TL (1)"),
-    2: (318.0,  31.0, "BR (2)"),
+    2: (318.0, 31.0, "BR (2)"),
     3: (318.0, 213.0, "TR (3)"),
 }
 
@@ -73,10 +71,10 @@ SIDES = {
     "SOUTH": "S",
 }
 
-MANUAL_KEYS = set("qwesadzcxmipfrh")
+MANUAL_KEYS = "qwesadzcxmipfrh"
 
 # ---------------------------------------------------------------------------
-# SHARED STATE & GLOBALS
+# GLOBALS
 # ---------------------------------------------------------------------------
 
 state = {
