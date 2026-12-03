@@ -97,6 +97,12 @@ static int check_hazards(oi_t *sensor)
         return 9;
     }
     
+        //check if a destination value
+        if (leftCliff > 2700|| frontLeftCliff  > 2700 ||
+             frontRightCliff > 2700 || rightCliff > 2700)
+    {
+        return 8;
+    }
 
     //Check lightest material first - white wall 
 
@@ -108,12 +114,7 @@ static int check_hazards(oi_t *sensor)
         return 3;
     }
 
-    //check if a destination value
-        if (leftCliff > 600 && leftCliff < 1300 || frontLeftCliff  > 600 && frontLeftCliff  < 1300||
-             frontRightCliff > 600 && frontRightCliff < 1300  || rightCliff > 600 && rightCliff <1300)
-    {
-        return 8;
-    }
+
     // Black holes
     if (frontLeftCliff < 200|| frontRightCliff < 200){
         return 7;

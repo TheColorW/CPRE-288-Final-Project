@@ -1,7 +1,7 @@
 """
-This is based on the initial design - it uses "threads" to allow for background work and doesn't
+This is based on v.1 it uses "threads" to allow for background work and doesn't
 freeze up the system. It also displays the arena, racks, telemetry, scanned objects, and hazards
-accurately, and is ready for an "error over time" system to account for drift.
+accurately.
 
 Author: Joseph Rial & Jonas Jaritz
 """
@@ -164,7 +164,7 @@ def set_busy(value):
         else:
             btn.state(["!disabled"])
     if busy:
-        busy_job = root.after(8000, lambda: set_busy(False))  # safety timeout after 8 sec
+        busy_job = root.after(8000, lambda: set_busy(False))  # timeout after 8 sec
 
 
 def update_telemetry():
