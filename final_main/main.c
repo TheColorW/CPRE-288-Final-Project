@@ -311,6 +311,16 @@ void manual_drive(oi_t *sensor, double cm) {
  double moved = move_forward_to_stop(sensor, cm, DRIVE_SPEED, &drift);
  update_pose_from_move((float)moved);
 
+ // capturing movements before backing up
+// checks and prints the readings of each individual IR sensor when the bot stop/detects wall
+// we can then use that to diagnose the reason it seems to see the drop zone as a wall.
+ if (flag != MOVE_FLAG_NONE){
+sprintf(msg, "CLIFF, %d, %d, %d, %d\n",
+ sensor->cliffLeftSignal, sensor->cliffFrontLeftSignal,sensor->cliffFrontRightSignal, sensor->cliffRightSignal);
+cyBot_send_string(msg);
+ }
+ 
+
  if (flag == MOVE_FLAG_NONE) {
      sprintf(msg, "MOVED %.1fcm", moved);
      send_hud(msg);
