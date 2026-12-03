@@ -336,31 +336,31 @@ cyBot_send_string(msg);
 
  // Report hazard/wall to GUI before backing up 6 cm
  const char *status_txt = "!! HAZARD !!";
- if (flag == MOVE_FLAG_BUMP_LEFT) {
+ if (flag == 1) {
      cyBot_send_string("HAZARD,bump,-35.0,!! BUMP LEFT (Box) !!\n");
      status_txt = "!! BUMP LEFT !!";
- } else if (flag == MOVE_FLAG_BUMP_RIGHT) {
+ } else if (flag == 9) {
      cyBot_send_string("HAZARD,bump,35.0,!! BUMP RIGHT (Box) !!\n");
      status_txt = "!! BUMP RIGHT !!";
- } else if (flag == MOVE_FLAG_BUMP_BOTH) {
+ } else if (flag == 10) {
      cyBot_send_string("HAZARD,bump,0.0,!! BUMP FRONT (Box) !!\n");
      status_txt = "!! BUMP FRONT !!";
- } else if (flag == MOVE_FLAG_HOLE_LEFT) {
+ } else if (flag == 5) {
      cyBot_send_string("HAZARD,hole,-35.0,!! BLACK HOLE LEFT !!\n");
      status_txt = "!! HOLE LEFT !!";
- } else if (flag == MOVE_FLAG_HOLE_RIGHT) {
+ } else if (flag == 6) {
      cyBot_send_string("HAZARD,hole,35.0,!! BLACK HOLE RIGHT !!\n");
      status_txt = "!! HOLE RIGHT !!";
- } else if (flag == MOVE_FLAG_HOLE_FRONT) {
+ } else if (flag == 7) {
      cyBot_send_string("HAZARD,hole,0.0,!! BLACK HOLE FRONT !!\n");
      status_txt = "!! HOLE FRONT !!";
- } else if (flag == MOVE_FLAG_WALL_LEFT) {
+ } else if (flag == 2) {
      cyBot_send_string("WALL,!! WHITE WALL LEFT !!\n");
      status_txt = "!! WALL LEFT !!";
- } else if (flag == MOVE_FLAG_WALL_RIGHT) {
+ } else if (flag == 3) {
      cyBot_send_string("WALL,!! WHITE WALL RIGHT !!\n");
      status_txt = "!! WALL RIGHT !!";
- } else if (flag == MOVE_FLAG_WALL_FRONT) {
+ } else if (flag == 4) {
      cyBot_send_string("WALL,!! WHITE WALL FRONT !!\n");
      status_txt = "!! WALL FRONT !!";
  }
