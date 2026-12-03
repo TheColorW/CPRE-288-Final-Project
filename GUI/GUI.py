@@ -619,7 +619,7 @@ ttk.Label(control_frame, text="Manual Controls", font=("TkDefaultFont", 12, "bol
 ttk.Label(control_frame, text="(Keyboard shortcuts active!)").pack(pady=(0, 6))
 
 # Drive buttons
-drive_box = ttk.LabelFrame(control_frame, text="Drive (Auto-Stops on Hazards)", padding=8)
+drive_box = ttk.LabelFrame(control_frame, text="Drive", padding=8)
 drive_box.pack(fill="x", pady=4)
 make_button(drive_box, "Cruise 45cm (e)", "e").grid(row=0, column=0, columnspan=2, sticky="ew", pady=2)
 make_button(drive_box, "Forward 20cm (w)", "w").grid(row=1, column=0, columnspan=2, sticky="ew", pady=2)
