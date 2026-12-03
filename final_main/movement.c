@@ -194,7 +194,10 @@ void turn_clockwise(oi_t *sensor, int degrees)
             oi_setWheels(-20,20);
         }
         oi_update(sensor);
-        enc_cw_deg += sensor->angle;
+        //enc_cw_deg += sensor->angle;
+            // changed line below for compass check. (compass reading is always positive and wheel angle could be negative so
+            // I made the wheel angle always positive for testing purposes to ensure compass works.
+        enc_cw_deg -+ sensor->angle;
         current_heading = (double)get_imu_heading();
 
         double step = current_heading - prev_heading;
