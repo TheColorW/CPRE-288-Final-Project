@@ -28,18 +28,18 @@
 #include "Timer.h"
 #include "lcd.h"
 #include "uart.h"
-#include "BNO055.h"
+#include "bno055.h"
 #include "init_imu.h"
 #include "movement.h"
 
 volatile int flag = MOVE_FLAG_NONE;
 
-// Live-tunable calibration parameters
-float cal_mm_per_cm       = DEFAULT_MM_PER_CM_CAL;
-float cal_angle_scale_cw  = DEFAULT_ANGLE_SCALE_CW;
-float cal_angle_scale_ccw = DEFAULT_ANGLE_SCALE_CCW;
-float cal_imu_blend       = DEFAULT_IMU_BLEND;
-int   imu_enabled         = 1;
+// Live-tunable calibration parameters (unused)
+// float cal_mm_per_cm       = DEFAULT_MM_PER_CM_CAL;
+// float cal_angle_scale_cw  = DEFAULT_ANGLE_SCALE_CW;
+// float cal_angle_scale_ccw = DEFAULT_ANGLE_SCALE_CCW;
+// float cal_imu_blend       = DEFAULT_IMU_BLEND;
+// int   imu_enabled         = 1;
 
 float normalize_deg(float deg)
 {
@@ -102,7 +102,7 @@ static int check_hazards(oi_t *sensor)
 
     if(frontLeftCliff > 2500 || frontRightCliff > 2500){
         return 4;
-    }if(leftcliff > 2500){
+    }if(leftCliff > 2500){
         return 2;
     }if(rightCliff > 2500){
         return 3;
@@ -147,7 +147,7 @@ double move_forward(oi_t *sensor, double centimeters, int speed) // ============
     }
 
     oi_setWheels(0, 0);
-    return sum / (centimeters * 10.0 - 1.5 * centimeters);
+    return sum / 8.5;
 }
 
 double move_backward(oi_t *sensor, double centimeters, int speed)// ===========================DONE EXCEPT CHECK -ABS()
@@ -166,7 +166,7 @@ double move_backward(oi_t *sensor, double centimeters, int speed)// ============
     }
 
     oi_setWheels(0, 0);
-    return sum / ((centimeters * 10) - 10.0);
+    return (adj_centimeters > 0.0) ? (sum / adj_centimeters) * centimeters : 0.0;
 }
 
 //void turn_clockwise(oi_t *sensor, int degrees)
@@ -232,7 +232,7 @@ void turn_anticlockwise(oi_t *sensor, int degrees)
     while (imu_ccw_deg < target_deg)
     {
         if(imu_ccw_deg > .75*target_deg){
-            oi_setWheels(-20,20);
+            oi_setWheels(20, -20);
         }
 
         current_heading = (double)get_imu_heading();
@@ -283,7 +283,11 @@ double move_forward_to_stop(oi_t *sensor, double centimeters, int speed, float *
     double sum = 0.0;
     double adj_centimeters = (centimeters * 10.0 - 1.5 * centimeters);
 
-
+    flag = MOVE_FLAG_NONE;
+    if (drift != 0)
+    {
+        *drift = 0.0f;
+    }
 
     oi_update(sensor);
     oi_setWheels(speed, speed);
@@ -293,7 +297,10 @@ double move_forward_to_stop(oi_t *sensor, double centimeters, int speed, float *
         oi_update(sensor);
         sum += sensor->distance;
         float raw_cw = (float)(-sensor->angle);
-        drift += raw_cw;
+        if (drift != 0)
+        {
+            *drift += raw_cw;
+        }
 
         int hazard = check_hazards(sensor);
             if (hazard != MOVE_FLAG_NONE)
@@ -304,7 +311,7 @@ double move_forward_to_stop(oi_t *sensor, double centimeters, int speed, float *
     }
 
     oi_setWheels(0, 0);
-    return sum / (centimeters * 10.0 - 1.5 * centimeters);
+    return sum / 8.5;
 }
 
 

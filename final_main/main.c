@@ -221,10 +221,7 @@ timer_waitMillis(10000);
                  }
                  socketFix();
              } else if (got_Byte == 'r') {
-                 float cur = 0.0f;
-                 if (imu_read_heading_safe(&cur)) {
-                     imu_zero_deg = cur;
-                 }
+                 imu_zero_deg = get_imu_heading();
                  bot_x_cm = 22.5f;
                  bot_y_cm = 22.5f;
                  bot_hdg_deg = 0.0f;
@@ -264,10 +261,8 @@ timer_waitMillis(10000);
 
 // IMU + Pose + Manual Drive/Turn helpers for GUI telemetry
 float get_heading_deg(void) {
- float raw_h = 0.0f;
- if (imu_read_heading_safe(&raw_h)) {
-     bot_hdg_deg = normalize_deg(raw_h - imu_zero_deg);
- }
+ float raw_h = get_imu_heading();
+ bot_hdg_deg = normalize_deg(raw_h - imu_zero_deg);
  return bot_hdg_deg;
 }
 
@@ -312,7 +307,8 @@ void send_hud(const char *status_msg) {
 
 void manual_drive(oi_t *sensor, double cm) {
  char msg[96];
- double moved = move_forward_until_stop(sensor, cm, DRIVE_SPEED); //interesting, why not just use the other function?
+ float drift = 0.0f;
+ double moved = move_forward_to_stop(sensor, cm, DRIVE_SPEED, &drift);
  update_pose_from_move((float)moved);
 
  if (flag == MOVE_FLAG_NONE) {
@@ -366,9 +362,12 @@ void manual_drive(oi_t *sensor, double cm) {
 
 void manual_turn(oi_t *sensor, float delta_cw_deg) {
  char msg[64];
- float enc_d = 0.0f, imu_d = 0.0f;
- float turned = turn_by_degrees(sensor, delta_cw_deg, &enc_d, &imu_d);
- bot_hdg_deg = normalize_deg(bot_hdg_deg + turned);
+ if (delta_cw_deg > 0.0f) {
+     turn_clockwise(sensor, (int)(delta_cw_deg + 0.5f));
+ } else if (delta_cw_deg < 0.0f) {
+     turn_anticlockwise(sensor, (int)(-delta_cw_deg + 0.5f));
+ }
+ bot_hdg_deg = get_heading_deg();
  sprintf(msg, "TURN %+.0fdeg", delta_cw_deg);
  send_hud(msg);
 }

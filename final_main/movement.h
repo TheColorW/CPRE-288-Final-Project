@@ -13,7 +13,7 @@
 
 #include "open_interface.h"
 
-// Stop reason flags set by move_forward_until_stop / move_forward_tracked
+// Stop reason flags set by move_forward_to_stop
 #define MOVE_FLAG_NONE        0
 #define MOVE_FLAG_BUMP_LEFT   1
 #define MOVE_FLAG_WALL_LEFT   2
@@ -67,34 +67,20 @@
 //extern float cal_imu_blend;
 //extern int   imu_enabled;
 
-// Odometry callback called each oi_update() tick during tracked moves/turns
-typedef void (*odom_step_cb_t)(float delta_cm, float delta_cw_deg);
-
 extern volatile int flag;
 
 // Angle utilities
 float normalize_deg(float deg);
 float angle_diff_deg(float target_deg, float current_deg);
-int   imu_read_heading_safe(float *out_deg);
 
-// Basic movement functions (return actual calibrated cm traveled)
+// Movement functions (move_* return actual cm traveled)
 double move_forward(oi_t *sensor, double centimeters, int speed);
 double move_backward(oi_t *sensor, double centimeters, int speed);
 void   turn_clockwise(oi_t *sensor, int degrees);
 void   turn_anticlockwise(oi_t *sensor, int degrees);
 void   turn_to_angle(oi_t *sensor, int degrees);
+void   turn_to_compass_heading(oi_t *sensor, float target_deg);
+double move_forward_to_stop(oi_t *sensor, double centimeters, int speed, float *drift);
 void   go_around(oi_t *sensor, int direction);
-
-double move_forward_until_stop(oi_t *sensor, double centimeters, int speed);
-
-// Encoder-primary turns & drives with continuous odometry + IMUPLUS redundancy
-float  turn_by_degrees(oi_t *sensor, float delta_cw_deg,
-                       float *out_enc_deg, float *out_imu_deg);
-
-double move_forward_tracked(oi_t *sensor, double centimeters, int speed,
-                            odom_step_cb_t on_step, float *out_imu_drift_deg);
-
-double move_backward_tracked(oi_t *sensor, double centimeters, int speed,
-                             odom_step_cb_t on_step);
 
 #endif /* MOVEMENT_H_ */
