@@ -20,6 +20,7 @@
 #include "i2c.h"
 #include "bno055.h"
 #include "init_imu.h"
+#include "button.h"
 
 
 #define DELTA_THRESHOLD 40.0f
@@ -121,11 +122,8 @@ lcd_printf("Dir: %-2s (%5.1f deg)\nS:%u G:%u A:%u M:%u E:%d",
 
 timer_waitMillis(100);
 
-if(button_getButton() == 1) break;
+if(button_getButton() == 1) break; // TODO MAKE GUI BUTTON
 }
-lcd_printf("starting cw test");
-turn_clockwise(sensor_data, 90.0);
-timer_waitMillis(10000);
 
  servo_move(90.0f);
 
