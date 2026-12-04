@@ -54,10 +54,10 @@ CORNERS = {
 
 # Rack centers in cm: (x, y, label)
 RACK_GEOMETRY = {
-    0: (168.0, 31.0, "BL (0)"),
-    1: (168.0, 213.0, "TL (1)"),
-    2: (318.0, 31.0, "BR (2)"),
-    3: (318.0, 213.0, "TR (3)"),
+    0: (260.0, 31.0, "BL (0)"),
+    1: (76.0, 213.0, "TL (1)"),
+    2: (352.0, 31.0, "BR (2)"),
+    3: (167.0, 213.0, "TR (3)"),
 }
 
 RACKS = {
@@ -755,6 +755,7 @@ make_button(turn_box, "Right 15° (d) ▶", "d").grid(row=0, column=1, sticky="e
 make_button(turn_box, "⟲ Left 90° (z)", "z").grid(row=1, column=0, sticky="ew", padx=(0, 2), pady=2)
 make_button(turn_box, "Right 90° (c) ⟳", "c").grid(row=1, column=1, sticky="ew", padx=(2, 0), pady=2)
 make_button(turn_box, "U-Turn 180° (x)", "x").grid(row=2, column=0, columnspan=2, sticky="ew", pady=2)
+make_button(turn_box, "Face North (n)", "n").grid(row=3, column=0, columnspan=2, sticky="ew", pady=2)
 turn_box.columnconfigure(0, weight=1)
 turn_box.columnconfigure(1, weight=1)
 
